@@ -1,0 +1,103 @@
+:root{--bg:#f4f1ea;--card:#fff;--ink:#1f2a37;--muted:#6b7280;--line:#e5e1d8;--blue:#2f6fde;--green:#2e9d5b;--red:#d64545;--gold:#e0a100;--purple:#7a5af8;--radius:14px}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--ink);font-family:"Pretendard","Apple SD Gothic Neo","Malgun Gothic","Noto Sans KR",system-ui,sans-serif;-webkit-tap-highlight-color:transparent}
+button{font:inherit;cursor:pointer;border:0;border-radius:10px;padding:.7em 1em;background:var(--blue);color:#fff;font-weight:700}
+button:disabled{opacity:.45;cursor:default}
+button.ghost{background:#fff;color:var(--ink);border:1.5px solid var(--line)}
+button.green{background:var(--green)}button.red{background:var(--red)}button.gold{background:var(--gold)}button.purple{background:var(--purple)}
+button.small{padding:.4em .7em;font-size:.88em}
+input,select{font:inherit;padding:.7em .8em;border:1.5px solid var(--line);border-radius:10px;width:100%;background:#fff}
+h1,h2,h3{margin:.2em 0 .5em}
+.wrap{max-width:720px;margin:0 auto;padding:12px 12px 90px}
+.panel{background:var(--card);border-radius:var(--radius);padding:14px;margin:10px 0;box-shadow:0 1px 3px rgba(0,0,0,.06)}
+.muted{color:var(--muted)}.small{font-size:.86em}.center{text-align:center}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.grow{flex:1}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.topbar{position:sticky;top:0;z-index:10;background:#1f2a37;color:#fff;padding:8px 12px;display:flex;gap:10px;align-items:center;justify-content:space-between;font-size:.92em}
+.topbar .who{font-weight:700}
+.pill{display:inline-block;padding:.15em .6em;border-radius:99px;background:#eef2ff;color:#3730a3;font-size:.82em;font-weight:700}
+.pill.red{background:#fde8e8;color:#9b1c1c}.pill.green{background:#e3f6ea;color:#1d6b3e}.pill.gold{background:#fff4d6;color:#8a6100}.pill.gray{background:#eee;color:#555}
+.bar{height:10px;background:#eee;border-radius:99px;overflow:hidden}.bar>i{display:block;height:100%;background:var(--green);border-radius:99px;transition:width .5s}
+.earth{display:flex;align-items:center;gap:8px}.earth .bar{flex:1;height:12px}
+.timer{font-variant-numeric:tabular-nums;font-weight:800}
+.event{background:linear-gradient(135deg,#1f2a37,#334155);color:#fff;border-radius:var(--radius);padding:14px;margin:10px 0}
+.event .t{font-size:1.15em;font-weight:800}.event .eff{margin-top:6px;background:rgba(255,255,255,.12);border-radius:8px;padding:6px 8px;font-size:.92em}
+.event .link{opacity:.75;font-size:.82em;margin-top:4px}
+
+/* 카드 */
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}
+.gcard{border-radius:12px;padding:10px;border:2px solid var(--line);background:#fff;position:relative;min-height:120px}
+.gcard .nm{font-weight:800;margin:4px 0}
+.gcard .ds{font-size:.8em;color:var(--muted)}
+.gcard .meta{display:flex;justify-content:space-between;font-size:.78em;font-weight:700}
+.gcard.attack{border-color:#f3b4b4;background:#fff7f7}.gcard.defense{border-color:#b9dcf9;background:#f5fbff}
+.gcard.envAttack{border-color:#d6b4f3;background:#fbf6ff}.gcard.envDefense{border-color:#a9e3bd;background:#f4fff8}
+.gcard.used{opacity:.4;filter:grayscale(1)}.gcard.used::after{content:"사용함";position:absolute;right:8px;top:8px;font-size:.75em;background:#555;color:#fff;border-radius:6px;padding:1px 6px}
+.gcard.sel{outline:3px solid var(--blue)}
+.stars{color:var(--gold)}
+.power{font-size:1.4em;font-weight:900}
+
+/* 나라 */
+.nations{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.ncard{border-radius:var(--radius);padding:12px;background:#fff;border:3px solid transparent}
+.ncard.mine{border-color:var(--blue)}
+.ncard .head{font-weight:800;font-size:1.05em}
+.stat{display:grid;grid-template-columns:54px 1fr 18px;gap:6px;align-items:center;font-size:.82em;margin:3px 0}
+.stat .bar{height:8px}
+
+/* 투표 */
+.prop{border:2px solid var(--line);border-radius:12px;padding:10px;margin:8px 0;background:#fff}
+.prop.accept{border-color:var(--green)}.prop.defend{border-color:var(--red)}
+.votebar{display:flex;gap:4px;margin:6px 0}.votebar i{flex:1;height:8px;border-radius:4px;background:#eee}.votebar i.y{background:var(--green)}.votebar i.n{background:var(--red)}
+.alert{background:#fff1f1;border:2px solid var(--red);border-radius:var(--radius);padding:12px;margin:10px 0;animation:pulse 1.4s infinite}
+@keyframes pulse{0%,100%{box-shadow:0 0 0 0 rgba(214,69,69,.35)}50%{box-shadow:0 0 0 8px rgba(214,69,69,0)}}
+
+.tabs{position:fixed;bottom:0;left:0;right:0;display:flex;background:#fff;border-top:1px solid var(--line);z-index:20}
+.tabs button{flex:1;background:none;color:var(--muted);border-radius:0;padding:10px 4px;font-size:.82em}
+.tabs button.on{color:var(--blue)}
+.tabs .dot{display:inline-block;width:8px;height:8px;background:var(--red);border-radius:50%;margin-left:3px;vertical-align:top}
+.log{font-size:.88em}.log div{padding:6px 0;border-bottom:1px dashed var(--line)}
+.log .bad{color:#9b1c1c}.log .good{color:#1d6b3e}.log .alert{color:#9b1c1c;font-weight:700;animation:none;border:0;background:none;padding:6px 0;margin:0}
+.log .event{background:none;color:var(--purple);padding:6px 0;margin:0;font-weight:700}
+
+.quizq{font-size:1.15em;font-weight:800;margin:8px 0 14px}
+.opts button{display:block;width:100%;margin:8px 0;text-align:left;background:#fff;color:var(--ink);border:2px solid var(--line)}
+.opts button.right{border-color:var(--green);background:#e3f6ea}.opts button.wrong{border-color:var(--red);background:#fde8e8}
+
+.sheet-bg{position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:50;display:flex;align-items:flex-end;justify-content:center}
+.sheet{background:#fff;width:100%;max-width:720px;max-height:88vh;overflow:auto;border-radius:18px 18px 0 0;padding:16px}
+.toast{position:fixed;left:50%;top:60px;transform:translateX(-50%);background:#1f2a37;color:#fff;padding:10px 16px;border-radius:10px;z-index:99;max-width:90%;font-size:.92em}
+.toast.err{background:var(--red)}
+
+/* 미니게임 */
+.mg{position:relative;height:60px;background:#e9edf3;border-radius:30px;overflow:hidden;margin:16px 0;touch-action:manipulation}
+.mg .zone{position:absolute;top:0;bottom:0;background:#5fd08a}
+.mg .needle{position:absolute;top:-4px;bottom:-4px;width:6px;margin-left:-3px;background:#1f2a37;border-radius:3px}
+.hits{display:flex;gap:8px;justify-content:center;font-size:1.6em}
+
+/* 결과 */
+.rank{display:flex;align-items:center;gap:12px;padding:12px;border-radius:12px;background:#fff;margin:8px 0;border:2px solid var(--line)}
+.rank .no{font-size:1.8em;font-weight:900;width:52px;text-align:center}
+.rank.first{border-color:var(--gold);background:#fffaf0}
+.parts{display:flex;flex-wrap:wrap;gap:4px;font-size:.78em;margin-top:4px}
+.parts span{background:#f2f2f2;border-radius:6px;padding:1px 6px}
+
+/* 교사 화면 */
+body.host .wrap{max-width:1400px}
+.hgrid{display:grid;grid-template-columns:340px 1fr 360px;gap:14px;align-items:start}
+@media (max-width:1100px){.hgrid{grid-template-columns:1fr}}
+.qrbox{background:#fff;border-radius:var(--radius);padding:14px;text-align:center}
+.qrbox canvas,.qrbox img{width:100%;max-width:300px;image-rendering:pixelated}
+.joinurl{font-size:1.2em;font-weight:800;word-break:break-all}
+.bigtimer{font-size:4em;font-weight:900;text-align:center;font-variant-numeric:tabular-nums}
+.hevent{background:linear-gradient(135deg,#1f2a37,#334155);color:#fff;border-radius:var(--radius);padding:24px}
+.hevent .t{font-size:2em;font-weight:900}.hevent .x{font-size:1.2em;margin-top:8px}.hevent .eff{font-size:1.15em;margin-top:12px;background:rgba(255,255,255,.12);padding:10px;border-radius:10px}
+.steps{display:flex;gap:6px;flex-wrap:wrap}.steps .pill{font-size:.9em}
+.hnation{background:#fff;border-radius:12px;padding:10px;border-top:6px solid #ccc}
+.hnation .names{font-size:.85em;color:var(--muted);min-height:2.4em}
+.on-dot{display:inline-block;width:8px;height:8px;border-radius:50%;background:#bbb;margin-right:3px}.on-dot.on{background:var(--green)}
+.slides{position:fixed;inset:0;background:#1f2a37;color:#fff;z-index:80;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:40px;text-align:center}
+.slides .st{font-size:3em;font-weight:900;margin-bottom:20px}.slides .sb{font-size:1.8em;max-width:1100px;line-height:1.6}
+.slides .nav{position:absolute;bottom:30px;display:flex;gap:12px}
+.reveal .rank{font-size:1.3em}
+table.players{width:100%;border-collapse:collapse;font-size:.88em}table.players td{padding:4px;border-bottom:1px solid var(--line)}

@@ -1,0 +1,24 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>지구 평화 회의 · 교사용 진행 화면</title>
+<link rel="stylesheet" href="/style.css">
+</head>
+<body class="host">
+<div class="topbar" style="font-size:1.05em"><span class="who">🌍 지구 평화 회의 · 교사용</span><span id="steps" class="steps"></span>
+  <span class="row"><button class="small ghost" onclick="showSlides(0)">📖 규칙 설명</button><button class="small ghost" onclick="peek()">👀 점수 엿보기</button><button class="small ghost" onclick="toggleSettings()">⚙️ 설정</button></span></div>
+<div class="wrap">
+  <div id="settings"></div>
+  <div class="hgrid">
+    <div id="left"></div>
+    <div id="center"></div>
+    <div id="right"></div>
+  </div>
+</div>
+<div id="overlay"></div>
+<script src="/qrcode.js"></script>
+<script src="/host.js"></script>
+</body>
+</html>
