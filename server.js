@@ -17,6 +17,8 @@ const PROPOSAL_MS = 60 * 1000;
 const DEFENSE_MS = 40 * 1000;
 const MINIGAME_MS = 45 * 1000;
 const MAX_ENV_CARDS = 3;
+const STUDY_PER_ROUND = 3;
+const KNOW_PER_LEVEL = 3, KNOW_MAX_BONUS = 3;
 const START = { power: 100, peace: 50, env: 50, earth: 100 };
 
 const ATK = Object.fromEntries(D.ATTACK_CARDS.map(c => [c.id, { ...c, type: 'attack' }]));
@@ -38,6 +40,7 @@ const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
 function freshNation(id) {
   return { id, power: START.power, peace: START.peace, env: START.env,
     coops: 0, peacefulDefs: 0, defs: 0, attacks: 0, heals: 0, envGot: 0,
+    knowledge: { peace: 0, rights: 0, labor: 0, env: 0 }, studyRight: 0, studyTotal: 0, roundRight: 0, roundTotal: 0,
     envCards: [], flags: {}, log: [], snap: null, lastSummary: null };
 }
 function freshState(hostKey) {
@@ -57,7 +60,7 @@ function load() {
   if (process.argv.includes('--new')) return;
   try {
     const raw = JSON.parse(fs.readFileSync(SAVE_FILE, 'utf8'));
-    if (raw && raw.version === 1) { S = raw; if (process.env.HOST_KEY) S.hostKey = process.env.HOST_KEY; console.log('💾 저장된 게임을 이어서 불러왔어요. (새 게임: node server.js --new)'); }
+    if (raw && raw.version === 1) { S = raw; for (const nid of NATION_IDS) Object.assign(S.nations[nid], Object.fromEntries(Object.entries(freshNation(nid)).filter(([k]) => S.nations[nid][k] === undefined))); if (process.env.HOST_KEY) S.hostKey = process.env.HOST_KEY; console.log('💾 저장된 게임을 이어서 불러왔어요. (새 게임: node server.js --new)'); }
   } catch (_) { /* 저장 파일 없음 */ }
 }
 function save() {
@@ -88,9 +91,14 @@ function drawCard(type, grade) { // type: A | D, grade: S | W — 섞은 덱에�
   }
   return S.decks[key].pop();
 }
+function knowledgeBonus(nid, cat) { // 교과서 지식 3개마다 같은 주제 카드 +1 (최대 +3)
+  const t = D.CAT_TOPIC[cat]; if (!t) return 0;
+  return Math.min(KNOW_MAX_BONUS, Math.floor(((S.nations[nid].knowledge || {})[t] || 0) / KNOW_PER_LEVEL));
+}
 function statBonus(nid, cat) {
-  const st = D.CATS[cat] && D.CATS[cat].stat; if (!st) return 0;
-  const v = NATION[nid].stats[st]; return v >= 8 ? 2 : v >= 6 ? 1 : 0;
+  const st = D.CATS[cat] && D.CATS[cat].stat; let b = 0;
+  if (st) { const v = NATION[nid].stats[st]; b = v >= 8 ? 2 : v >= 6 ? 1 : 0; }
+  return b + knowledgeBonus(nid, cat);
 }
 const mods = () => (S.eventId && (S.phase === 'round' || S.phase === 'resolving') ? EVENTS[S.eventId].mods || {} : {});
 
@@ -127,6 +135,30 @@ function answerQuiz(p, choice) {
   dirty = true;
   return { correct, answer: perm.indexOf(q.a), explain: q.e, card: ALLCARDS[cardId] };
 }
+// ── 공부방: 라운드마다 3문제. 맞히면 우리 나라의 주제별 지식이 쌓여요 ──
+function makeStudy(p) {
+  p.seen = p.seen || [];
+  if (p.quiz) for (const i of p.quiz.qs) if (!p.seen.includes(i)) p.seen.push(i);
+  let pool = D.QUIZ.map((_, i) => i).filter(i => !p.seen.includes(i));
+  if (pool.length < STUDY_PER_ROUND) { p.seen = []; pool = D.QUIZ.map((_, i) => i); }
+  const qs = shuffle(pool).slice(0, STUDY_PER_ROUND);
+  p.seen.push(...qs);
+  p.study = { round: S.round, qs, perms: qs.map(i => shuffle(D.QUIZ[i].o.map((_, k) => k))), answers: [] };
+}
+function answerStudy(p, choice) {
+  if (S.phase !== 'round') throw new Error('공부방은 라운드 시간에 열려요.');
+  if (!p.nation) throw new Error('먼저 나라를 골라 주세요.');
+  if (!p.study || p.study.round !== S.round) makeStudy(p);
+  const st = p.study; const i = st.answers.length;
+  if (i >= st.qs.length) throw new Error('이번 라운드 공부방 문제를 모두 풀었어요!');
+  const q = D.QUIZ[st.qs[i]]; const perm = st.perms[i];
+  const correct = perm[Number(choice)] === q.a; const n = S.nations[p.nation];
+  st.answers.push({ choice: Number(choice), correct });
+  n.studyTotal++; n.roundTotal++;
+  if (correct) { n.studyRight++; n.roundRight++; n.knowledge[q.t] = (n.knowledge[q.t] || 0) + 1; nlog(p.nation, `📚 ${p.name}: ${D.TOPICS[q.t].emoji} ${D.TOPICS[q.t].name} 지식 +1`, 'good'); }
+  dirty = true;
+  return { correct, answer: perm.indexOf(q.a), explain: q.e, topic: q.t, left: st.qs.length - st.answers.length };
+}
 function chooseNation(p, nid) {
   if (!NATION[nid]) throw new Error('없는 나라예요.');
   if (S.phase !== 'nation' || S.nationLocked) throw new Error('지금은 나라를 고를 수 없어요.');
@@ -150,7 +182,7 @@ function lockNations() {
 }
 
 // ───────────────────────── 라운드 ─────────────────────────
-function snapshot(n) { return { power: n.power, peace: n.peace, env: n.env, coops: n.coops, peacefulDefs: n.peacefulDefs, attacks: n.attacks }; }
+function snapshot(n) { return { power: n.power, peace: n.peace, env: n.env, coops: n.coops, peacefulDefs: n.peacefulDefs, attacks: n.attacks, studyRight: n.studyRight }; }
 function applyNow(ev) {
   const e = ev.now || {};
   for (const nid of NATION_IDS) {
@@ -170,7 +202,8 @@ function startRound() {
   const left = D.EVENTS.filter(e => !S.usedEvents.includes(e.id));
   const ev = pick(left.length ? left : D.EVENTS); S.usedEvents.push(ev.id); S.eventId = ev.id;
   S.coopPairs = [];
-  for (const nid of NATION_IDS) { const n = S.nations[nid]; n.flags = {}; n.snap = snapshot(n); }
+  for (const nid of NATION_IDS) { const n = S.nations[nid]; n.flags = {}; n.snap = snapshot(n); n.roundRight = 0; n.roundTotal = 0; }
+  for (const p of Object.values(S.players)) if (p.nation) makeStudy(p);
   applyNow(ev);
   S.phase = 'round'; S.roundEndsAt = now() + S.settings.actionSec * 1000;
   news(`🌐 ${S.round}라운드 국제 상황: ${ev.emoji} ${ev.title}`, 'event');
@@ -192,6 +225,11 @@ function maybeFinalizeRound() {
     const n = S.nations[nid];
     if (!n.flags.attacked) { const b = 3 + (m.noAttackExtra || 0); n.peace += b; nlog(nid, `🕊️ 이번 라운드에 공격하지 않았어요: 평화 +${b}`, 'good'); }
   }
+  { // 📚 지식왕: 한 사람당 정답이 가장 많은 나라 (인원이 달라도 공정하게)
+    const rates = NATION_IDS.map(id => ({ id, r: members(id).length ? S.nations[id].roundRight / members(id).length : 0 }));
+    const top = Math.max(...rates.map(x => x.r));
+    if (top > 0) for (const x of rates.filter(x => x.r === top)) { S.nations[x.id].power += 6; nlog(x.id, '📚 지식왕! 이번 라운드 공부방 1등 → 국력 +6', 'good'); news(`📚 ${S.round}라운드 지식왕: ${nname(x.id)} (한 사람당 정답 ${x.r.toFixed(1)}개)`, 'good'); }
+  }
   let disaster = 0;
   if (S.earth < 25) disaster = -10; else if (S.earth < 50) disaster = -5;
   if (disaster) {
@@ -201,7 +239,7 @@ function maybeFinalizeRound() {
   for (const nid of NATION_IDS) {
     const n = S.nations[nid]; const s = n.snap || snapshot(n);
     n.lastSummary = { round: S.round, power: n.power - s.power, peace: n.peace - s.peace, env: n.env - s.env,
-      coops: n.coops - s.coops, peacefulDefs: n.peacefulDefs - s.peacefulDefs, attacks: n.attacks - s.attacks };
+      coops: n.coops - s.coops, peacefulDefs: n.peacefulDefs - s.peacefulDefs, attacks: n.attacks - s.attacks, studyRight: n.studyRight - (s.studyRight || 0) };
   }
   S.phase = 'roundEnd';
   news(`🔔 ${S.round}라운드가 끝났어요.`);
@@ -209,7 +247,8 @@ function maybeFinalizeRound() {
 }
 function score(nid) {
   const n = S.nations[nid];
-  const parts = { peace: n.peace, coops: n.coops * 8, peacefulDefs: n.peacefulDefs * 5, env: Math.round(n.env * 0.5), power: Math.round(n.power * 0.3), attacks: -n.attacks * 5 };
+  const parts = { peace: n.peace, coops: n.coops * 8, peacefulDefs: n.peacefulDefs * 5, env: Math.round(n.env * 0.5), power: Math.round(n.power * 0.3), attacks: -n.attacks * 5,
+    knowledge: Math.round(n.studyRight / Math.max(1, members(nid).length) * 4) };
   return { parts, total: Object.values(parts).reduce((a, b) => a + b, 0) };
 }
 function finalize() {
@@ -217,7 +256,7 @@ function finalize() {
   if (S.phase === 'resolving') throw new Error('정산이 끝날 때까지 잠시 기다려 주세요.');
   const rows = NATION_IDS.map(id => {
     const n = S.nations[id]; const sc = score(id);
-    return { id, total: sc.total, parts: sc.parts, raw: { power: n.power, peace: n.peace, env: n.env, coops: n.coops, peacefulDefs: n.peacefulDefs, attacks: n.attacks, heals: n.heals }, members: members(id).map(p => p.name) };
+    return { id, total: sc.total, parts: sc.parts, raw: { power: n.power, peace: n.peace, env: n.env, coops: n.coops, peacefulDefs: n.peacefulDefs, attacks: n.attacks, heals: n.heals, studyRight: n.studyRight, knowledge: n.knowledge }, members: members(id).map(p => p.name) };
   }).sort((a, b) => b.total - a.total || b.raw.peace - a.raw.peace);
   rows.forEach((r, i) => { r.rank = i + 1; if (i > 0 && r.total === rows[i - 1].total && r.raw.peace === rows[i - 1].raw.peace) r.rank = rows[i - 1].rank; });
   S.final = { rows, earth: S.earth, revealed: 0 }; S.phase = 'final';
@@ -469,7 +508,7 @@ setInterval(() => {
 setInterval(save, 3000);
 
 // ───────────────────────── 화면별 상태 ─────────────────────────
-function cardView(c) { const k = ALLCARDS[c.cardId]; return { uid: c.uid, used: c.used, ...k, bonus: undefined }; }
+function cardView(c) { const k = ALLCARDS[c.cardId]; return { uid: c.uid, used: c.used, ...k, topic: D.CAT_TOPIC[k.cat], bonus: undefined }; }
 function publicBase() {
   const ev = S.eventId ? EVENTS[S.eventId] : null;
   return {
@@ -490,12 +529,20 @@ function studentView(p) {
       current: !p.quiz.done ? { q: D.QUIZ[p.quiz.qs[i]].q, o: (p.quiz.perms ? p.quiz.perms[i] : [0, 1, 2, 3]).map(k => D.QUIZ[p.quiz.qs[i]].o[k]), type: p.quiz.types[i] } : null,
       results: p.quiz.answers.map((a, k) => ({ correct: a.correct, q: D.QUIZ[p.quiz.qs[k]].q, answer: D.QUIZ[p.quiz.qs[k]].o[D.QUIZ[p.quiz.qs[k]].a], explain: D.QUIZ[p.quiz.qs[k]].e, card: ALLCARDS[a.cardId] })) };
   }
+  if (p.nation && S.phase === 'round') {
+    if (!p.study || p.study.round !== S.round) makeStudy(p);
+    const st = p.study, i = st.answers.length;
+    v.me.study = { total: st.qs.length, index: i, done: i >= st.qs.length,
+      current: i < st.qs.length ? { q: D.QUIZ[st.qs[i]].q, o: st.perms[i].map(k => D.QUIZ[st.qs[i]].o[k]), topic: D.QUIZ[st.qs[i]].t } : null,
+      right: st.answers.filter(a => a.correct).length };
+  }
   if (p.nation) {
     const n = S.nations[p.nation];
     const on = onlineMembers(p.nation).map(x => x.pid);
     v.my = {
       id: n.id, power: n.power, peace: n.peace, env: n.env, coops: n.coops, peacefulDefs: n.peacefulDefs, attacks: n.attacks, heals: n.heals,
-      envGot: n.envGot, flags: n.flags, needed: needed(p.nation), online: on.length,
+      envGot: n.envGot, flags: n.flags, knowledge: n.knowledge, studyRight: n.studyRight, studyTotal: n.studyTotal, memberCount: members(p.nation).length,
+      kbonus: Object.fromEntries(Object.keys(D.TOPICS).map(t => [t, Math.min(KNOW_MAX_BONUS, Math.floor((n.knowledge[t] || 0) / KNOW_PER_LEVEL))])), needed: needed(p.nation), online: on.length,
       bonus: Object.fromEntries(Object.keys(D.CATS).map(c => [c, statBonus(p.nation, c)])), miniZone: miniZone(p.nation),
       members: members(p.nation).map(x => ({ pid: x.pid, name: x.name, online: on.includes(x.pid), cards: x.cards.map(cardView) })),
       envCards: n.envCards.map(cardView),
@@ -523,7 +570,7 @@ function hostView() {
   v.final = S.final;
   return v;
 }
-function scoresView() { return NATION_IDS.map(id => { const n = S.nations[id]; return { id, ...score(id), raw: { power: n.power, peace: n.peace, env: n.env, coops: n.coops, peacefulDefs: n.peacefulDefs, attacks: n.attacks } }; }); }
+function scoresView() { return NATION_IDS.map(id => { const n = S.nations[id]; return { id, ...score(id), raw: { power: n.power, peace: n.peace, env: n.env, coops: n.coops, peacefulDefs: n.peacefulDefs, attacks: n.attacks, studyRight: n.studyRight } }; }); }
 
 // ───────────────────────── 실시간 전송 (SSE) ─────────────────────────
 let bTimer = null;
@@ -554,7 +601,7 @@ function lanUrls() {
 }
 
 // ───────────────────────── HTTP ─────────────────────────
-const MIME = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.png': 'image/png', '.svg': 'image/svg+xml', '.ico': 'image/x-icon' };
+const MIME = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.png': 'image/png', '.svg': 'image/svg+xml', '.woff2': 'font/woff2', '.txt': 'text/plain; charset=utf-8', '.ico': 'image/x-icon' };
 function sendJSON(res, code, obj) { res.writeHead(code, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' }); res.end(JSON.stringify(obj)); }
 function readBody(req) {
   return new Promise((resolve, reject) => {
@@ -602,6 +649,7 @@ function playerAction(p, b) {
   let out = { ok: true };
   switch (b.type) {
     case 'answer': out = answerQuiz(p, b.choice); break;
+    case 'study': out = answerStudy(p, b.choice); break;
     case 'nation': chooseNation(p, b.nation); break;
     case 'propose': propose(p, b); break;
     case 'vote': vote(p, b.id, b.yes); break;
@@ -642,7 +690,7 @@ const server = http.createServer(async (req, res) => {
     }
     if (u.pathname === '/healthz') return sendJSON(res, 200, { ok: true });
     if (u.pathname === '/api/check') { const t = u.searchParams.get('token'); return sendJSON(res, Object.values(S.players).some(x => x.token === t) ? 200 : 404, {}); }
-    if (u.pathname === '/api/data') return sendJSON(res, 200, { cats: D.CATS, stats: D.STAT_NAMES, coop: D.COOP_TYPES, rules: D.RULES, reflection: D.REFLECTION, nations: D.NATIONS });
+    if (u.pathname === '/api/data') return sendJSON(res, 200, { cats: D.CATS, stats: D.STAT_NAMES, coop: D.COOP_TYPES, rules: D.RULES, reflection: D.REFLECTION, nations: D.NATIONS, topics: D.TOPICS, catTopic: D.CAT_TOPIC });
     if (u.pathname === '/api/cards') return sendJSON(res, 200, { attack: D.ATTACK_CARDS, defense: D.DEFENSE_CARDS, envAttack: D.ENV_ATTACK_CARDS, envDefense: D.ENV_DEFENSE_CARDS });
     if (req.method === 'GET') return serveStatic(req, res, decodeURIComponent(u.pathname));
     res.writeHead(405); res.end();

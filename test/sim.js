@@ -75,6 +75,23 @@ let errors = 0; const check = (cond, msg) => { if (!cond) { errors++; console.lo
   for (let r = 1; r <= 3; r++) {
     const st = await host({ type: 'startRound' }); check(st.status === 200, `${r}라운드 시작`);
     await sleep(300);
+    // 📚 공부방: 학생마다 3문제 (짝수 번호 학생은 정답, 홀수 번호는 오답을 골라 지식이 쌓이는지 확인)
+    const D = require('../gamedata'); let gotRight = 0;
+    for (const b of bots) {
+      if (!S.players[b.pid].nation) continue;
+      for (let k = 0; k < 3; k++) {
+        const pl = S.players[b.pid]; const st = pl.study; if (!st) { check(false, '공부방 문제가 준비되지 않았어요'); break; }
+        const q = D.QUIZ[st.qs[st.answers.length]]; const perm = st.perms[st.answers.length];
+        const want = b.i % 2 === 0 ? perm.indexOf(q.a) : (perm.indexOf(q.a) + 1) % 4;
+        const res = await post('/api/action', { token: b.token, type: 'study', choice: want });
+        check(res.status === 200 && res.body.correct === (b.i % 2 === 0), `공부방 채점 (학생${b.i + 1})`);
+        if (res.body.correct) gotRight++;
+      }
+      const over = await post('/api/action', { token: b.token, type: 'study', choice: 0 });
+      check(over.status !== 200, '공부방 4번째 문제는 막혀야 해요');
+    }
+    const sumK = Object.values(S.nations).reduce((a, n) => a + Object.values(n.knowledge).reduce((x, y) => x + y, 0), 0);
+    check(sumK === (r === 1 ? gotRight : sumK) && sumK >= gotRight, `지식 합계 일치 (${sumK}/${gotRight})`);
     // 각 나라: 한 명이 공격 또는 협력 제안, 다른 구성원이 찬성
     const byNation = {};
     for (const b of bots) { const p = S.players[b.pid]; (byNation[p.nation] = byNation[p.nation] || []).push(b); }

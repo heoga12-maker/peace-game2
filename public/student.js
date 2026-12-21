@@ -55,6 +55,11 @@ function styleName(c) {
   if (c.type === 'envDefense') return '🕊️ 평화적 해결';
   return '🪃 부메랑 주의';
 }
+function topicBadge(c) {
+  const t = c.topic && DATA.topics && DATA.topics[c.topic]; if (!t) return '';
+  const k = V.my && V.my.knowledge ? V.my.knowledge[c.topic] || 0 : 0, b = V.my && V.my.kbonus ? V.my.kbonus[c.topic] || 0 : 0;
+  return `<div class="small tbadge">📚 ${t.emoji} ${esc(t.name)} 지식 ${k}${b ? ` → 힘 +${b}` : ''}</div>`;
+}
 function cardHTML(c, opts = {}) {
   const cat = DATA.cats[c.cat] || {};
   const bonus = V.my && V.my.bonus && c.type !== 'envAttack' && c.type !== 'envDefense' ? V.my.bonus[c.cat] : 0;
@@ -64,6 +69,7 @@ function cardHTML(c, opts = {}) {
     <div class="nm">${esc(c.name)}</div>
     <div class="row small"><span class="pill gray">${cat.emoji || ''} ${cat.name || ''}</span><span class="power">${c.power}${bonus ? `<small style="font-size:.55em;color:var(--green)">+${bonus}</small>` : ''}</span></div>
     <div class="ds">${esc(c.desc)}</div>
+    ${topicBadge(c)}
     <div class="row small" style="margin-top:4px">${peace}<span class="muted">${styleName(c)}</span></div>
     ${opts.owner ? `<div class="small muted" style="margin-top:4px">👤 ${esc(opts.owner)}</div>` : ''}
   </div>`;
@@ -92,7 +98,7 @@ function render() {
   if (ph === 'lobby') { app.innerHTML = lobbyHTML(); $('#tabs').innerHTML = ''; }
   else if (me.quiz && !me.quiz.done) { app.innerHTML = quizHTML(); $('#tabs').innerHTML = ''; }
   else if (ph === 'quiz' || (ph === 'nation' && !V.nationLocked) || !me.nation) { app.innerHTML = prepHTML(); $('#tabs').innerHTML = ''; }
-  else { tabsBar(); app.innerHTML = UI.tab === 'cards' ? cardsTab() : UI.tab === 'news' ? newsTab() : UI.tab === 'rules' ? rulesHTML() : homeTab(); }
+  else { tabsBar(); app.innerHTML = UI.tab === 'study' ? studyTab() : UI.tab === 'cards' ? cardsTab() : UI.tab === 'news' ? newsTab() : UI.tab === 'rules' ? rulesHTML() : homeTab(); }
   renderSheet(); miniCheck(); tick();
 }
 function topbar() {
@@ -103,7 +109,7 @@ function topbar() {
 function tabsBar() {
   const my = V.my; const alerts = my ? my.defenses.length + my.proposals.filter(p => p.myVote === undefined).length : 0;
   const t = (id, label, dot) => `<button class="${UI.tab === id ? 'on' : ''}" onclick="UI.tab='${id}';render();window.scrollTo(0,0)">${label}${dot ? '<span class="dot"></span>' : ''}</button>`;
-  $('#tabs').innerHTML = `<div class="tabs">${t('home', '🏛️ 회의실', alerts && UI.tab !== 'home')}${t('cards', '🃏 카드')}${t('news', '📰 뉴스', V.news.length > UI.seenNews && UI.tab !== 'news')}${t('rules', '📖 규칙')}</div>`;
+  $('#tabs').innerHTML = `<div class="tabs">${t('home', '🏛️ 회의실', alerts && UI.tab !== 'home')}${t('study', '📚 공부방', V.phase === 'round' && V.me.study && !V.me.study.done && UI.tab !== 'study')}${t('cards', '🃏 카드')}${t('news', '📰 뉴스', V.news.length > UI.seenNews && UI.tab !== 'news')}${t('rules', '📖 규칙')}</div>`;
   if (UI.tab === 'news') UI.seenNews = V.news.length;
   if (alerts > UI.lastAlertCount && navigator.vibrate) navigator.vibrate(200);
   UI.lastAlertCount = alerts;
@@ -169,6 +175,7 @@ function homeTab() {
   let h = '';
   if (V.phase === 'final') return finalHTML();
   if (V.phase === 'roundEnd') h += summaryHTML();
+  h += missionHTML();
   h += eventHTML();
   // 공격 경보
   for (const d of my.defenses) {
@@ -212,15 +219,63 @@ function homeTab() {
     <div class="grid2"><div>🏰 국력 <b>${my.power}</b></div><div>🕊️ 평화 지수 <b>${my.peace}</b></div><div>🌳 환경 지수 <b>${my.env}</b></div><div>🤝 협력 성공 <b>${my.coops}</b></div>
     <div>🛡️ 평화적 방어 <b>${my.peacefulDefs}</b></div><div>⚔️ 공격 횟수 <b>${my.attacks}</b></div></div>
     <div class="small muted" style="margin-top:6px">구성원: ${my.members.map(m => `<span class="on-dot ${m.online ? 'on' : ''}"></span>${esc(m.name)}`).join(' ')}</div></div>`;
+  h += knowledgeHTML();
   h += earthHTML();
   h += `<div class="panel"><h3>📋 우리 나라 기록</h3><div class="log">${my.log.slice(-8).reverse().map(l => `<div class="${l.kind}">${esc(l.text)}</div>`).join('') || '<div class="muted">아직 기록이 없어요.</div>'}</div></div>`;
   return h;
+}
+// ───── 공부방 · 목표 ─────
+function knowledgeHTML() {
+  const my = V.my; if (!my || !my.knowledge) return '';
+  const rows = Object.entries(DATA.topics).map(([t, info]) => {
+    const k = my.knowledge[t] || 0, b = my.kbonus[t] || 0, into = b >= 3 ? 3 : k % 3;
+    return `<div class="krow"><span class="kname">${info.emoji} ${esc(info.name)}</span><span class="kpips">${[0, 1, 2].map(i => `<i class="${i < into ? 'on' : ''}"></i>`).join('')}</span><span class="klv">지식 ${k} · 카드 <b>+${b}</b></span></div>`;
+  }).join('');
+  return `<div class="panel"><h3>📚 우리 나라 지식 (공부할수록 카드가 강해져요)</h3>${rows}<p class="small muted" style="margin:6px 0 0">지식 3개마다 그 주제 카드 힘 +1 (최대 +3). 우리 나라가 지금까지 맞힌 문제: <b>${my.studyRight}</b>개</p></div>`;
+}
+function missionHTML() {
+  const my = V.my, me = V.me; if (!my || V.phase === 'final') return '';
+  const st = me.study, f = my.flags || {};
+  const ck = (ok, text, go) => `<div class="mrow ${ok ? 'ok' : ''}" ${go ? `onclick="${go}"` : ''}><span class="mbox">${ok ? '✔' : ''}</span><span>${text}</span></div>`;
+  const rounding = V.phase === 'round';
+  return `<div class="panel mission"><h3>🎯 우리 목표: 교과서를 알수록 강해지고, 평화롭게 협력해서 이겨요!</h3>
+    ${rounding ? `<div class="mhead">이번 라운드 할 일</div>
+      ${ck(st && st.done, `📚 공부방 문제 풀기 <b>${st ? st.index : 0}/${st ? st.total : 3}</b> (맞히면 우리 나라 카드가 강해져요)`, "UI.tab='study';render()")}
+      ${ck(f.attacked || f.coopProposed || f.miniTried, '🗳️ 친구들과 회의해서 <b>협력 · 방어 · 미니게임 · 공격</b> 중 한 가지 정하기')}
+      ${ck(!f.attacked, '🕊️ 가능하면 공격 대신 <b>평화적으로 해결</b>하기 (평화 +3)')}`
+      : `<div class="small muted">라운드가 시작되면 할 일 목록이 나와요. 지금은 우리 나라 지식과 카드를 확인해 보세요.</div>`}
+    <details style="margin-top:6px"><summary class="small">🏆 이기는 방법 3가지</summary><ol class="small" style="margin:6px 0 0;padding-left:20px"><li><b>공부</b>: 공부방 문제를 맞혀 지식을 쌓아요.</li><li><b>힘</b>: 지식이 쌓인 주제의 카드는 공격도 방어도 더 강해요.</li><li><b>협력</b>: 협력·평화적 방어는 큰 점수! 공격은 점수를 깎아요.</li></ol></details></div>`;
+}
+function studyTab() {
+  const me = V.me, st = me.study; let h = '';
+  if (V.phase !== 'round' || !st) h += `<div class="panel center"><div style="font-size:2.4em">📚</div><h3>공부방</h3><p class="muted">공부방은 <b>라운드 시간</b>에 열려요. 라운드가 시작되면 문제 ${3}개가 나와요.</p></div>`;
+  else if (UI.studyFb) {
+    const f = UI.studyFb, t = DATA.topics[f.topic];
+    h += `<div class="panel"><div class="quizq">${f.correct ? '⭕ 정답!' : '❌ 아쉬워요'}</div>
+      <div class="opts">${f.q.o.map((o, i) => `<button disabled class="${i === f.answer ? 'right' : i === f.choice ? 'wrong' : ''}" style="opacity:1">${i + 1}. ${esc(o)}</button>`).join('')}</div>
+      <p>💡 ${esc(f.explain)}</p>
+      ${f.correct ? `<div class="pill green">${t.emoji} ${esc(t.name)} 지식 +1 → 우리 나라 카드가 강해져요!</div>` : '<div class="pill gray">틀려도 해설을 읽으면 다음 문제에 도움이 돼요.</div>'}</div>
+      <button style="width:100%" onclick="UI.studyFb=null;render()">${f.left ? `다음 문제 ▶ (${f.left}개 남음)` : '확인 ✔'}</button>`;
+  } else if (st.done) h += `<div class="panel center"><div style="font-size:2.4em">🎉</div><h3>이번 라운드 공부방 끝!</h3><p>이번 라운드 정답 <b>${st.right}</b> / ${st.total}</p><p class="muted">회의실로 돌아가 친구들과 작전을 세워요. 라운드가 끝나면 한 사람당 정답이 가장 많은 나라가 <b>지식왕</b>이에요.</p><button onclick="UI.tab='home';render()">🏛️ 회의실로 가기</button></div>`;
+  else {
+    const c = st.current, t = DATA.topics[c.topic];
+    h += `<div class="panel"><div class="row"><span class="pill">공부방 ${st.index + 1}/${st.total}</span><span class="pill gold">${t.emoji} ${esc(t.name)}</span></div>
+      <div class="quizq">Q. ${esc(c.q)}</div>
+      <div class="opts">${c.o.map((o, i) => `<button ${UI.busy ? 'disabled' : ''} onclick="studyAnswer(${i})">${i + 1}. ${esc(o)}</button>`).join('')}</div>
+      <div class="small muted">맞히면 ${t.emoji} ${esc(t.name)} 지식이 쌓여서 우리 나라 카드가 강해져요.</div></div>`;
+  }
+  return h + knowledgeHTML();
+}
+async function studyAnswer(i) {
+  if (UI.busy) return; UI.busy = true; render();
+  const q = V.me.study.current; const r = await act({ type: 'study', choice: i }); UI.busy = false;
+  if (r) UI.studyFb = { ...r, choice: i, q }; render();
 }
 function summaryHTML() {
   const s = V.my.summary; if (!s) return '';
   const f = v => `${v > 0 ? '+' : ''}${v}`;
   return `<div class="panel" style="border:3px solid var(--blue)"><h3>📊 ${s.round}라운드 우리 나라 결과</h3>
-    <div class="grid2"><div>🏰 국력 <b>${f(s.power)}</b></div><div>🕊️ 평화 <b>${f(s.peace)}</b></div><div>🌳 환경 <b>${f(s.env)}</b></div><div>🤝 협력 <b>${f(s.coops)}</b></div><div>🛡️ 평화적 방어 <b>${f(s.peacefulDefs)}</b></div><div>⚔️ 공격 <b>${f(s.attacks)}</b></div></div>
+    <div class="grid2"><div>🏰 국력 <b>${f(s.power)}</b></div><div>🕊️ 평화 <b>${f(s.peace)}</b></div><div>🌳 환경 <b>${f(s.env)}</b></div><div>🤝 협력 <b>${f(s.coops)}</b></div><div>🛡️ 평화적 방어 <b>${f(s.peacefulDefs)}</b></div><div>⚔️ 공격 <b>${f(s.attacks)}</b></div><div>📚 맞힌 문제 <b>${f(s.studyRight || 0)}</b></div></div>
     ${V.round >= V.rounds ? '<p class="center"><b>모든 라운드가 끝났어요! 선생님의 결과 발표를 기다려요 🥁</b></p>' : ''}</div>`;
 }
 function cardsTab() {
@@ -242,13 +297,13 @@ function rulesHTML() {
 function finalHTML() {
   const f = V.final; const rows = f.rows; const shown = rows.filter(r => r.rank > rows.length - f.revealed || f.revealed >= rows.length);
   const shownIds = new Set(rows.slice(rows.length - f.revealed).map(r => r.id));
-  let h = `<div class="panel center"><div style="font-size:2.5em">🏆</div><h2>최종 결과 발표</h2><p class="muted">협력 능력 지수 = 평화 + 협력×8 + 평화적 방어×5 + 환경×0.5 + 국력×0.3 − 공격×5</p></div>`;
+  let h = `<div class="panel center"><div style="font-size:2.5em">🏆</div><h2>최종 결과 발표</h2><p class="muted">협력 능력 지수 = 평화 + 협력×8 + 평화적 방어×5 + 환경×0.5 + 국력×0.3 + 지식 점수 − 공격×5</p></div>`;
   for (const r of rows) {
     const n = NAT(r.id);
     if (!shownIds.has(r.id)) { h += `<div class="rank"><div class="no">?</div><div class="grow muted">두구두구… 🥁</div></div>`; continue; }
     h += `<div class="rank ${r.rank === 1 ? 'first' : ''}" style="border-left:8px solid ${n.color}"><div class="no">${r.rank === 1 ? '🥇' : r.rank === 2 ? '🥈' : r.rank === 3 ? '🥉' : r.rank + '위'}</div>
       <div class="grow"><b>${n.emoji} ${esc(n.name)}</b> ${r.id === V.me.nation ? '<span class="pill">우리 나라</span>' : ''}<div class="power">${r.total}점</div>
-      <div class="parts"><span>🕊️ 평화 ${r.parts.peace}</span><span>🤝 협력 ${r.raw.coops}회 (+${r.parts.coops})</span><span>🛡️ 평화적 방어 ${r.raw.peacefulDefs}회 (+${r.parts.peacefulDefs})</span><span>🌳 환경 +${r.parts.env}</span><span>🏰 국력 +${r.parts.power}</span><span>⚔️ 공격 ${r.raw.attacks}회 (${r.parts.attacks})</span></div></div></div>`;
+      <div class="parts"><span>🕊️ 평화 ${r.parts.peace}</span><span>🤝 협력 ${r.raw.coops}회 (+${r.parts.coops})</span><span>🛡️ 평화적 방어 ${r.raw.peacefulDefs}회 (+${r.parts.peacefulDefs})</span><span>🌳 환경 +${r.parts.env}</span><span>🏰 국력 +${r.parts.power}</span><span>📚 지식 (+${r.parts.knowledge || 0})</span><span>⚔️ 공격 ${r.raw.attacks}회 (${r.parts.attacks})</span></div></div></div>`;
   }
   if (f.revealed >= rows.length) h += `<div class="panel"><h3>💭 되돌아보기</h3><ol>${DATA.reflection.map(q => `<li style="margin:6px 0">${esc(q)}</li>`).join('')}</ol><p class="small muted">🌍 마지막 지구 환경: ${f.earth}</p></div>`;
   return h;

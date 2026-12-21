@@ -115,7 +115,7 @@ function finalHTML() {
     if (!shown.has(r.id)) { h += `<div class="rank"><div class="no">?</div><div class="grow muted">두구두구… 🥁</div></div>`; continue; }
     h += `<div class="rank ${r.rank === 1 ? 'first' : ''}" style="border-left:10px solid ${nn.color}"><div class="no">${r.rank === 1 ? '🥇' : r.rank === 2 ? '🥈' : r.rank === 3 ? '🥉' : r.rank + '위'}</div>
       <div class="grow"><b>${nn.emoji} ${esc(nn.name)}</b> <span class="power">${r.total}점</span><div class="small muted">${r.members.map(esc).join(', ')}</div>
-      <div class="parts"><span>🕊️ 평화 ${r.parts.peace}</span><span>🤝 협력 ${r.raw.coops}회 (+${r.parts.coops})</span><span>🛡️ 평화적 방어 ${r.raw.peacefulDefs}회 (+${r.parts.peacefulDefs})</span><span>🌳 환경 ${r.raw.env} (+${r.parts.env})</span><span>🏰 국력 ${r.raw.power} (+${r.parts.power})</span><span>⚔️ 공격 ${r.raw.attacks}회 (${r.parts.attacks})</span><span>🌱 지구 살리기 ${r.raw.heals}회</span></div></div></div>`;
+      <div class="parts"><span>🕊️ 평화 ${r.parts.peace}</span><span>🤝 협력 ${r.raw.coops}회 (+${r.parts.coops})</span><span>🛡️ 평화적 방어 ${r.raw.peacefulDefs}회 (+${r.parts.peacefulDefs})</span><span>🌳 환경 ${r.raw.env} (+${r.parts.env})</span><span>🏰 국력 ${r.raw.power} (+${r.parts.power})</span><span>📚 지식 ${r.raw.studyRight}개 (+${r.parts.knowledge || 0})</span><span>⚔️ 공격 ${r.raw.attacks}회 (${r.parts.attacks})</span><span>🌱 지구 살리기 ${r.raw.heals}회</span></div></div></div>`;
   }
   h += '</div>';
   if (f.revealed >= n) h += `<div class="panel"><h3>💭 되돌아보기</h3><ol style="font-size:1.15em">${DATA.reflection.map(q => `<li style="margin:8px 0">${esc(q)}</li>`).join('')}</ol><p>🌍 마지막 지구 환경: <b>${f.earth}</b> / 100</p></div>`;
@@ -144,8 +144,8 @@ function closeOv() { $('#overlay').innerHTML = ''; }
 async function peek() {
   const r = await cmd({ type: 'scores' }); if (!r) return;
   $('#overlay').innerHTML = `<div class="sheet-bg" onclick="closeOv()"><div class="sheet"><h3>👀 교사만 보기: 현재 점수 <span class="small muted">(화면 공유 중이면 닫으세요)</span></h3>
-    <table class="players"><tr><td><b>나라</b></td><td>지수</td><td>국력</td><td>평화</td><td>환경</td><td>협력</td><td>평화적 방어</td><td>공격</td></tr>
-    ${r.scores.map(s => { const n = NAT(s.id); return `<tr><td>${n.emoji} ${esc(n.name)}</td><td><b>${s.total}</b></td><td>${s.raw.power}</td><td>${s.raw.peace}</td><td>${s.raw.env}</td><td>${s.raw.coops}</td><td>${s.raw.peacefulDefs}</td><td>${s.raw.attacks}</td></tr>`; }).join('')}</table>
+    <table class="players"><tr><td><b>나라</b></td><td>지수</td><td>국력</td><td>평화</td><td>환경</td><td>협력</td><td>평화적 방어</td><td>공격</td><td>📚</td></tr>
+    ${r.scores.map(s => { const n = NAT(s.id); return `<tr><td>${n.emoji} ${esc(n.name)}</td><td><b>${s.total}</b></td><td>${s.raw.power}</td><td>${s.raw.peace}</td><td>${s.raw.env}</td><td>${s.raw.coops}</td><td>${s.raw.peacefulDefs}</td><td>${s.raw.attacks}</td><td>${s.raw.studyRight}</td></tr>`; }).join('')}</table>
     <button class="ghost" style="margin-top:10px" onclick="closeOv()">닫기</button></div></div>`;
 }
 let slideI = 0;

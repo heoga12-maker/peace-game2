@@ -101,3 +101,8 @@ body.host .wrap{max-width:1400px}
 .slides .nav{position:absolute;bottom:30px;display:flex;gap:12px}
 .reveal .rank{font-size:1.3em}
 table.players{width:100%;border-collapse:collapse;font-size:.88em}table.players td{padding:4px;border-bottom:1px solid var(--line)}
+.mission h3{font-size:1em}.mhead{font-weight:800;margin:4px 0}.mrow{display:flex;gap:8px;align-items:flex-start;padding:7px 4px;border-bottom:1px dashed var(--line);cursor:pointer}
+.mbox{flex:none;width:22px;height:22px;border:2px solid #888;border-radius:5px;display:inline-flex;align-items:center;justify-content:center;font-weight:900;color:#fff;background:#fff}.mrow.ok .mbox{background:var(--green);border-color:var(--green)}.mrow.ok{opacity:.7}
+.krow{display:flex;align-items:center;gap:8px;padding:5px 0;font-size:.95em}.kname{flex:1;font-weight:700}.kpips{display:flex;gap:3px}.kpips i{width:14px;height:14px;border:2px solid #888;background:#fff;display:block}.kpips i.on{background:var(--gold);border-color:#8a6100}.klv{font-size:.85em;color:var(--muted);min-width:96px;text-align:right}
+.tbadge{margin-top:4px;color:#6a4b00;background:#fff4d6;border-radius:6px;padding:2px 6px}
+.quizq{font-weight:800;margin:10px 0}
