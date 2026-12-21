@@ -1,0 +1,14 @@
+# Render(https://render.com) 무료 웹 서비스 배포 설정
+services:
+  - type: web
+    name: peace-game
+    runtime: node
+    plan: free
+    buildCommand: "echo no build"
+    startCommand: "node server.js"
+    healthCheckPath: /healthz
+    envVars:
+      - key: NO_OPEN
+        value: "1"
+      - key: HOST_KEY
+        generateValue: true

@@ -1,0 +1,23 @@
+/* ===== 사실적 테마 (학생·교사 화면 공통) ===== */
+html,body{background:#0d1530!important;font-family:"Noto Serif KR","Batang","Malgun Gothic",serif}
+#scene{position:fixed;inset:0;z-index:0}#scene svg{width:100%;height:100%;display:block}
+.topbar,.wrap,#tabs,#sheet,#overlay{position:relative;z-index:2}
+.topbar{position:sticky!important;background:linear-gradient(180deg,rgba(8,14,34,.95),rgba(8,14,34,.78))!important;border-bottom:2px solid #c9a24a}
+.tabs{background:rgba(8,14,34,.95)!important;border-top:2px solid #c9a24a!important}.tabs button{color:#e9d8a6!important;background:transparent!important}.tabs button.on{color:#fff!important;background:rgba(201,162,74,.28)!important}
+.panel,.gcard.panel{background:linear-gradient(180deg,rgba(255,250,236,.97),rgba(244,234,208,.97))!important;border:2px solid #c9a24a;box-shadow:0 0 0 3px rgba(20,14,4,.45),0 10px 22px rgba(0,0,0,.4)!important}
+h1,h2,h3{font-family:"Noto Serif KR","Batang",serif}
+.event{background:linear-gradient(135deg,rgba(10,18,44,.95),rgba(36,56,110,.95))!important;border:2px solid #c9a24a}
+button{box-shadow:0 3px 0 rgba(0,0,0,.3);font-weight:800}button:active{transform:translateY(2px);box-shadow:0 1px 0 rgba(0,0,0,.3)}
+.sheet{background:linear-gradient(180deg,#fff8e4,#efe2bd)!important;border:3px solid #c9a24a;border-bottom:0}
+.sheet-bg{z-index:1000!important}.slides{z-index:1100!important}
+.hero{display:flex;align-items:flex-end;gap:10px;margin:10px 0 0;padding:6px 14px 0;border:2px solid #c9a24a;border-bottom:0;border-radius:14px 14px 0 0;background:linear-gradient(180deg,rgba(10,18,44,.55),rgba(10,18,44,.2));overflow:hidden;box-shadow:0 0 0 3px rgba(20,14,4,.4)}
+.hfig{width:96px;flex:none;margin-bottom:-6px}.hfig svg{width:100%;height:auto;display:block}
+.htxt{padding-bottom:14px;color:#fff;text-shadow:0 2px 4px rgba(0,0,0,.7)}.htxt small{display:block;color:#e8c14a;letter-spacing:2px;font-weight:700}.htxt b{display:block;font-size:1.5em;border-bottom:3px solid var(--c);display:inline-block}.htxt span{display:block;font-size:.85em;margin-top:4px;color:#e9ecf5}
+.hero+.event,.hero+.panel{margin-top:0;border-top-left-radius:0;border-top-right-radius:0}
+.cover-s .cfig{display:flex;justify-content:center;gap:2%;padding:6px 6px 0}.cover-s .cf{width:24%;max-width:90px}.cover-s svg{width:100%;height:auto;display:block}
+.cover{position:relative;margin:0 0 14px;padding:18px 10px 0;border:2px solid #c9a24a;border-radius:6px;background:linear-gradient(180deg,rgba(10,18,44,.55),rgba(10,18,44,.15));overflow:hidden;box-shadow:0 0 0 4px rgba(20,14,4,.5)}
+.ctitle{text-align:center;color:#fff2c8;text-shadow:0 3px 10px rgba(0,0,0,.7)}.ctitle small{letter-spacing:3px;color:#e8c14a;font-weight:700}
+.ctitle h1{margin:2px 0;font-size:3.2em;letter-spacing:6px;background:linear-gradient(180deg,#fff8d8,#e8c14a 55%,#a8761c);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 3px 0 #2a1a00)}
+.ctitle p{margin:0 0 6px;color:#fff;font-weight:600}
+.cfig{display:flex;justify-content:center;gap:2%;margin-top:-6px}.cf{width:23%;max-width:200px;text-align:center}.cf svg{width:100%;height:auto;display:block}
+.cf span{display:inline-block;margin-top:-14px;position:relative;background:rgba(8,12,30,.9);color:#f3dc8a;border:1px solid #c9a24a;border-radius:4px;padding:1px 10px;font-weight:800;font-size:.85em}
